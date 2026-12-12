@@ -1,0 +1,9 @@
+const $=id=>document.getElementById(id); const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+async function rpc(name,args={}){const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data}
+async function read(table,room){let q=db.from(table).select('*');q=table==='rooms'?q.eq('id',room).maybeSingle():q.eq('room_id',room);const {data,error}=await q;if(error)throw Error(error.message);return data}
+let offset=0;async function sync(){const a=Date.now(),s=await rpc('server_now');offset=Date.parse(s)-(a+Date.now())/2}const now=()=>Date.now()+offset;const left=r=>Math.max(0,Math.ceil((Date.parse(r.ends_at)-now())/1000));
+const animals={zebra:'🦓',panda:'🐼',lion:'🦁',tiger:'🐯',koala:'🐨',rabbit:'🐰',bear:'🐻',fox:'🦊'};
+function race(node,players){node.replaceChildren();const sorted=[...players].sort((a,b)=>b.score-a.score||a.joined_at.localeCompare(b.joined_at));const max=Math.max(100,...sorted.map(p=>p.score));sorted.forEach((p,i)=>{const row=el('div',null,'race');row.append(el('div',`${i+1}. ${animals[p.avatar]||''} ${p.name} · ${p.score}점`));const t=el('div',null,'track'),b=el('div',null,'bar');b.style.width=`${p.score/max*100}%`;t.append(b);row.append(t);node.append(row)});return sorted}
+function watch(room,fn){return db.channel('room-'+room+'-'+Math.random()).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+room},fn).on('postgres_changes',{event:'*',schema:'public',table:'players',filter:'room_id=eq.'+room},fn).subscribe()}
+function error(e){$('error').textContent=e.message||String(e)}
+function action(id,fn){$(id).onclick=async()=>{const b=$(id);b.disabled=true;$('error').textContent='';try{await fn()}catch(e){error(e)}finally{b.disabled=false}}}
